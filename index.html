@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1c1c1e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Resource Tracker</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#1c1c1e;--bg2:#2c2c2e;--bg3:#3a3a3c;--bg4:#48484a;
+  --text:#f5f5f7;--text2:#aeaeb2;--text3:#636366;
+  --accent:#f4a018;--accent2:#c07d10;
+  --danger:#e03c3c;--success:#30d158;
+  --border:rgba(255,255,255,0.08);
+  --radius:14px;--radius-sm:8px;
+  --font:-apple-system,'SF Pro Display',BlinkMacSystemFont,sans-serif;
+}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;min-height:100dvh;overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+button,input{touch-action:manipulation}
+.screen{display:none;flex-direction:column;min-height:100vh;min-height:100dvh;width:100%;max-width:760px;margin:0 auto}
+.screen.active{display:flex}
+
+/* HOME */
+.home-header{padding:calc(28px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) 8px calc(20px + env(safe-area-inset-left));display:flex;align-items:flex-end;justify-content:space-between;border-bottom:1px solid var(--bg4);padding-bottom:14px;margin-bottom:16px}
+.home-header h1{font-size:30px;font-weight:700;letter-spacing:-.5px}
+.sync-btn{position:relative;background:var(--bg2);border:1px solid var(--border);color:var(--text2);border-radius:10px;width:40px;height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;margin-bottom:2px}
+.sync-btn:active{background:var(--bg3)}
+.sync-dot{position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;display:none;border:1.5px solid var(--bg2)}
+.sync-dot.ok{display:block;background:var(--success)}
+.sync-dot.syncing{display:block;background:var(--accent)}
+.sync-dot.error{display:block;background:var(--danger)}
+.sync-modal p{color:var(--text2);font-size:14px;line-height:1.5;margin-bottom:12px}
+.sync-modal .small{font-size:12px;color:var(--text3)}
+.sync-modal a{color:var(--accent)}
+.sync-modal input{background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:9px;padding:11px 13px;font-size:15px;font-family:var(--font);width:100%;margin-bottom:12px}
+.sync-modal input:focus{outline:none;border-color:var(--accent)}
+.sync-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);font-size:14px;gap:10px}
+.sync-row span:first-child{color:var(--text3)}
+.sync-row span:last-child{text-align:right;overflow-wrap:anywhere}
+.sync-err{color:var(--danger)!important}
+.sync-btns{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.sync-btns button{border:none;border-radius:10px;padding:11px 14px;font-size:15px;font-family:var(--font);font-weight:600;cursor:pointer}
+.sync-btns .primary{background:var(--accent);color:#fff}
+.sync-btns .primary:disabled{opacity:.5}
+.sync-btns .secondary{background:var(--bg3);color:var(--text)}
+.sync-btns .plain{background:none;color:var(--text2);font-weight:500}
+.sync-btns .danger-text{background:none;color:var(--danger);font-weight:500}
+.home-content{padding:0 calc(16px + env(safe-area-inset-right)) calc(100px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));flex:1}
+.block-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.block-card{background:var(--bg2);border-radius:var(--radius);border:1px solid var(--border);cursor:pointer;transition:background .15s;aspect-ratio:1/1;display:flex;flex-direction:column}
+.block-card:active{background:var(--bg3)}
+.block-card-inner{display:flex;flex-direction:column;flex:1;padding:14px}
+.block-card-info{min-width:0;flex:1}
+.block-card-info h2{font-size:17px;font-weight:600;line-height:1.25;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.block-card-meta{font-size:12px;color:var(--text3);margin-top:6px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.block-card-actions{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}
+.ic-btn{background:var(--bg3);border:none;border-radius:7px;color:var(--text2);width:32px;height:32px;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:background .12s,color .12s;flex-shrink:0}
+.ic-btn:hover{background:var(--bg4);color:var(--text)}
+.ic-btn.del:hover{background:rgba(224,60,60,0.18);color:var(--danger)}
+.fab{position:fixed;bottom:calc(28px + env(safe-area-inset-bottom));right:calc(24px + env(safe-area-inset-right));background:var(--accent);color:#fff;border:none;border-radius:50%;width:56px;height:56px;font-size:28px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 20px rgba(244,160,24,0.35);transition:transform .15s,background .15s;z-index:50}
+.fab:hover{background:var(--accent2);transform:scale(1.06)}
+.empty-state{text-align:center;padding:60px 20px;color:var(--text3)}
+.empty-state .emo{font-size:44px;margin-bottom:12px}
+.empty-state p{font-size:15px;line-height:1.5}
+
+/* DETAIL */
+.detail-header{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);position:sticky;top:0;z-index:20;background:var(--bg2);border-bottom:1px solid var(--border);flex-shrink:0}
+.detail-topbar{display:flex;align-items:center;gap:10px;padding:14px 16px}
+.back-btn{background:none;border:none;color:var(--accent);font-size:15px;cursor:pointer;font-family:var(--font);display:flex;align-items:center;gap:4px;padding:4px 0;white-space:nowrap}
+.detail-title-row{padding:4px 16px 14px;display:flex;align-items:center;gap:8px}
+.detail-title{font-size:26px;font-weight:700;letter-spacing:-.4px;flex:1;min-width:0;word-break:break-word}
+.detail-content{flex:1;padding:16px calc(16px + env(safe-area-inset-right)) calc(120px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+
+/* ITEMS */
+.item-block{background:var(--bg2);border-radius:var(--radius);margin-bottom:14px;overflow:hidden;border:1px solid var(--border)}
+.item-header-row{display:flex;align-items:center;padding:12px 14px;border-bottom:1px solid var(--border)}
+.item-title{font-size:16px;font-weight:600;flex:1;min-width:0;overflow-wrap:anywhere}
+.res-wrap{position:relative;overflow:hidden;border-bottom:1px solid var(--border);transition:height .22s ease,opacity .22s ease}
+.res-row{display:flex;align-items:center;gap:8px;padding:9px 14px;background:var(--bg2);position:relative;z-index:1;touch-action:pan-y;will-change:transform}
+.res-row.snap{transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+.res-swipe-del{touch-action:pan-y;position:absolute;top:0;right:0;bottom:0;width:100%;display:flex;align-items:center;justify-content:flex-end;padding-right:18px;background:var(--danger);color:#fff;border:none;font-size:15px;font-weight:600;font-family:var(--font);cursor:pointer}
+.res-cb{width:20px;height:20px;accent-color:var(--accent);cursor:pointer;flex-shrink:0;margin-left:4px}
+.stepper{display:flex;background:var(--bg3);border-radius:6px;overflow:hidden;margin-right:2px;flex-shrink:0}
+.stepper .nb{width:22px;height:22px;border-radius:0;background:transparent;font-size:14px}
+.stepper .nb+.nb{border-left:1px solid var(--bg4)}
+.stepper .nb:active{background:var(--bg4)}
+.qty-sep{color:var(--text3);font-size:15px;padding:0 1px}
+.ni.req{color:var(--text2)}
+.ni.req.scaled{color:var(--text);font-weight:700}
+.item-mult{display:flex;align-items:center;gap:2px;color:var(--text3);font-size:14px}
+.item-mult input{background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:7px;width:42px;height:32px;text-align:center;font-size:14px;font-family:var(--font);font-weight:600}
+.item-mult input:focus{outline:none;border-color:var(--accent)}
+.item-mult input::placeholder{color:var(--text3);font-weight:400}
+.item-header-row.editing .item-mult{display:none}
+.kp-field{cursor:pointer;caret-color:transparent;-webkit-user-select:none;user-select:none}
+.kp-field.kp-active{border-color:var(--accent)!important;box-shadow:0 0 0 1px var(--accent)}
+.keypad{position:fixed;left:0;right:0;margin:0 auto;bottom:calc(8px + env(safe-area-inset-bottom));width:min(72vw,280px);background:var(--bg2);border:1px solid var(--bg4);border-radius:18px;padding:8px;display:none;grid-template-columns:repeat(3,1fr);gap:7px;z-index:120;box-shadow:0 10px 40px rgba(0,0,0,.55);touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.keypad.open{display:grid;animation:kpin .16s ease-out}
+@keyframes kpin{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+.kp-key{height:min(13vw,54px);min-height:44px;border:none;border-radius:12px;background:var(--bg3);color:var(--text);font-size:22px;font-weight:600;font-family:var(--font);cursor:pointer;font-variant-numeric:tabular-nums}
+.kp-key:active{background:var(--bg4)}
+.kp-key.back{display:flex;align-items:center;justify-content:center;color:var(--text2)}
+.kp-key.next{background:var(--accent);color:#fff;font-size:26px}
+.kp-key.next:active{background:var(--accent2)}
+body.kp-open .detail-content{padding-bottom:calc(330px + env(safe-area-inset-bottom))}
+.item-title{cursor:text}
+.ni::placeholder{color:var(--text3)}
+.res-name{flex:1;min-width:0;font-size:14px;color:var(--text);overflow-wrap:break-word;word-break:break-word}
+.res-name.done{color:var(--text3);text-decoration:line-through}
+.num-ctrl{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.nb{background:var(--bg3);border:none;color:var(--text);border-radius:6px;width:28px;height:28px;cursor:pointer;font-size:17px;display:flex;align-items:center;justify-content:center;transition:background .1s}
+.nb:hover{background:var(--bg4)}
+.ni{background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:6px;width:54px;height:28px;text-align:center;font-size:13px;font-family:var(--font)}
+.ni:focus{outline:none;border-color:var(--accent)}
+.res-count{background:none;border:none;color:var(--text2);cursor:pointer;padding:3px;border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.res-count:active{color:var(--accent)}
+.counter{position:fixed;inset:0;z-index:150;background:var(--bg);display:none;flex-direction:column;align-items:center;user-select:none;-webkit-user-select:none;touch-action:manipulation;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);cursor:pointer}
+.counter.open{display:flex}
+.counter-top{width:100%;display:flex;justify-content:space-between;align-items:center;padding:14px 16px}
+.counter-close{background:var(--bg3);border:none;color:var(--text);border-radius:18px;padding:8px 16px;font-size:15px;font-family:var(--font);font-weight:600;cursor:pointer}
+.counter-item{color:var(--text3);font-size:13px}
+.counter-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;padding:0 20px;text-align:center}
+.counter-name{font-size:22px;font-weight:600;color:var(--text2);overflow-wrap:break-word;max-width:100%}
+.counter-num{font-size:min(42vw,180px);font-weight:700;line-height:1;color:var(--accent);font-variant-numeric:tabular-nums;letter-spacing:-2px}
+.counter-num.done{color:var(--success)}
+.counter-num.pulse{animation:cpulse .18s ease-out}
+@keyframes cpulse{0%{transform:scale(.9)}100%{transform:scale(1)}}
+.counter-label{font-size:15px;color:var(--text3)}
+.counter-sub{font-size:17px;color:var(--text2);margin-top:10px;font-variant-numeric:tabular-nums}
+.counter-hint{color:var(--text3);font-size:13px;padding:0 0 22px}
+.counter-undo{background:none;border:1px solid var(--bg4);color:var(--text2);border-radius:18px;padding:8px 18px;font-size:14px;font-family:var(--font);cursor:pointer;margin-bottom:14px}
+.add-res-row{display:flex;align-items:center;gap:6px;padding:10px 14px}
+.ai{background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:7px;padding:7px 10px;font-size:13px;font-family:var(--font)}
+.ai:focus{outline:none;border-color:var(--accent)}
+.ai.grow{flex:1;min-width:0}
+.ai.narrow{width:62px}
+.add-ab{background:var(--accent);border:none;color:#fff;border-radius:7px;padding:7px 12px;font-size:13px;cursor:pointer;font-family:var(--font);font-weight:500;white-space:nowrap;transition:background .12s;flex-shrink:0}
+.add-ab:hover{background:var(--accent2)}
+.new-item-btn{display:flex;align-items:center;gap:6px;background:none;border:none;color:var(--accent);font-size:16px;font-weight:600;font-family:var(--font);cursor:pointer;padding:6px 4px 18px}
+.new-item-btn:active{opacity:.6}
+.item-name-input{flex:1;min-width:0;background:transparent;border:none;border-bottom:1px solid var(--accent);color:var(--text);font-size:16px;font-weight:600;font-family:var(--font);padding:2px 0;margin-right:8px}
+.item-name-input:focus{outline:none}
+.new-res-btn{display:block;width:100%;text-align:left;background:none;border:none;color:var(--accent);font-size:14px;font-weight:600;font-family:var(--font);cursor:pointer;padding:11px 14px}
+.new-res-btn:active{opacity:.6}
+.res-name-input{flex:1;min-width:0;background:transparent;border:none;border-bottom:1px solid var(--accent);color:var(--text);font-size:14px;font-family:var(--font);padding:2px 0}
+.res-name-input:focus{outline:none}
+.res-name-input::placeholder{color:var(--text3)}
+.res-name{cursor:text}
+.item-name-input::placeholder{color:var(--text3);font-weight:500}
+
+/* TOTALS */
+.totals-card{background:rgba(244,160,24,0.07);border:1px solid rgba(244,160,24,0.22);border-radius:var(--radius);padding:14px;margin-top:4px}
+.totals-label{font-size:11px;font-weight:700;color:var(--accent);letter-spacing:.8px;text-transform:uppercase;margin-bottom:10px}
+.total-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(244,160,24,0.1)}
+.total-row:last-child{border-bottom:none}
+.total-cb{width:20px;height:20px;accent-color:var(--accent);cursor:pointer;flex-shrink:0}
+.total-name{flex:1;min-width:0;font-size:14px;overflow-wrap:anywhere}
+.total-name.done{color:var(--text3);text-decoration:line-through}
+.total-amt{font-size:15px;font-weight:600;color:var(--accent);min-width:36px;text-align:right}
+.total-amt.zero{color:var(--success)}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.65);display:flex;align-items:center;justify-content:center;z-index:200;padding:20px}
+.modal{background:var(--bg2);border-radius:var(--radius);border:1px solid var(--border);padding:22px;width:100%;max-width:360px}
+.modal h3{font-size:17px;margin-bottom:14px;font-weight:600}
+.modal input{background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:9px;padding:11px 13px;font-size:15px;font-family:var(--font);width:100%;margin-bottom:14px}
+.modal input:focus{outline:none;border-color:var(--accent)}
+.modal-btns{display:flex;gap:8px;justify-content:flex-end}
+@media (max-width:360px){.block-card-info h2{font-size:15px}.block-card-inner{padding:12px}}
+@media (max-width:600px){input[type=text],input[type=number]{font-size:16px!important}.ni{width:40px}.num-ctrl{gap:3px}.res-row{gap:6px;padding:9px 10px}.add-res-row{padding:10px}}
+@media (min-width:900px){.home-header h1{font-size:34px}.detail-title{font-size:30px}}
+.modal-btns button{border:none;border-radius:8px;padding:9px 20px;font-size:14px;cursor:pointer;font-family:var(--font);font-weight:500}
+.btn-cancel{background:var(--bg3);color:var(--text2)}
+.btn-cancel:hover{background:var(--bg4)}
+.btn-ok{background:var(--accent);color:#fff}
+.btn-ok:hover{background:var(--accent2)}
+.btn-ok.danger{background:var(--danger)}
+.btn-ok.danger:hover{background:#b83030}
+</style>
+
+</head>
+<body>
+<!-- HOME SCREEN -->
+<div id="screen-home" class="screen active">
+  <div class="home-header">
+    <h1>Resource Tracker</h1>
+    <button class="sync-btn" id="sync-btn" aria-label="Sync with GitHub" title="Sync"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 9.5H7z"/></svg><span class="sync-dot" id="sync-dot"></span></button>
+  </div>
+  <div class="home-content" id="home-content"></div>
+  <button class="fab" id="fab">+</button>
+</div>
+
+<!-- DETAIL SCREEN -->
+<div id="screen-detail" class="screen">
+  <div class="detail-header">
+    <div class="detail-topbar">
+      <button class="back-btn" id="back-btn">&#8592; Lists</button>
+    </div>
+    <div class="detail-title-row">
+      <div class="detail-title" id="detail-title"></div>
+      <button class="ic-btn" id="rename-block-btn" title="Rename block">✎</button>
+    </div>
+  </div>
+  <div class="detail-content" id="detail-content"></div>
+</div>
+
+<!-- COUNTER -->
+<div class="counter" id="counter">
+  <div class="counter-top">
+    <span class="counter-item" id="counter-item"></span>
+    <button class="counter-close" id="counter-close">Done</button>
+  </div>
+  <div class="counter-body">
+    <div class="counter-name" id="counter-name"></div>
+    <div class="counter-num" id="counter-num">0</div>
+    <div class="counter-label" id="counter-label">left to collect</div>
+    <div class="counter-sub" id="counter-sub"></div>
+  </div>
+  <button class="counter-undo" id="counter-undo">Undo</button>
+  <div class="counter-hint" id="counter-hint">Tap anywhere to collect one</div>
+</div>
+
+<!-- SYNC -->
+<div class="modal-overlay" id="sync-overlay" style="display:none">
+  <div class="modal sync-modal" id="sync-modal"></div>
+</div>
+
+<!-- KEYPAD -->
+<div class="keypad" id="keypad" aria-label="Number keypad">
+  <button class="kp-key" data-k="1" tabindex="-1">1</button><button class="kp-key" data-k="2" tabindex="-1">2</button><button class="kp-key" data-k="3" tabindex="-1">3</button>
+  <button class="kp-key" data-k="4" tabindex="-1">4</button><button class="kp-key" data-k="5" tabindex="-1">5</button><button class="kp-key" data-k="6" tabindex="-1">6</button>
+  <button class="kp-key" data-k="7" tabindex="-1">7</button><button class="kp-key" data-k="8" tabindex="-1">8</button><button class="kp-key" data-k="9" tabindex="-1">9</button>
+  <button class="kp-key back" data-k="back" tabindex="-1" aria-label="Backspace"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="M17 9l-5 6M12 9l5 6"/></svg></button><button class="kp-key" data-k="0" tabindex="-1">0</button><button class="kp-key next" data-k="next" tabindex="-1" aria-label="Next">›</button>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal-overlay" style="display:none">
+  <div class="modal">
+    <h3 id="modal-title">New Block</h3>
+    <p id="modal-msg" style="display:none;color:var(--text2);font-size:14px;line-height:1.45;margin:-4px 0 18px"></p>
+    <input type="text" id="modal-input" autocomplete="off" placeholder="Name..." />
+    <div class="modal-btns">
+      <button class="btn-cancel" id="modal-cancel">Cancel</button>
+      <button class="btn-ok" id="modal-ok">OK</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let state = {blocks:[]};
+let nextId = 1;
+let currentBlockId = null;
+let editingItemId = null;
+let editingItemPrev = null;
+let editingResIsNew = false;
+let editingResId = null;
+const uid = () => nextId++;
+
+let updatedAt = 0;
+let lastJson = null;
+function writeLocal(){try{localStorage.setItem('cplanner2',JSON.stringify({state,nextId,updatedAt}))}catch(e){}}
+function save(){
+  const j=JSON.stringify(state);
+  if(lastJson!==null && j!==lastJson){ updatedAt=Date.now(); lastJson=j; writeLocal(); if(typeof schedulePush==='function') schedulePush(); return; }
+  lastJson=j;
+  writeLocal();
+}
+function load(){try{const d=JSON.parse(localStorage.getItem('cplanner2'));if(d&&d.state){state=d.state;nextId=d.nextId||100;updatedAt=d.updatedAt||0}}catch(e){} lastJson=JSON.stringify(state);}
+
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+}
+
+function openBlock(bid){
+  currentBlockId = bid;
+  const block = state.blocks.find(b=>b.id===bid);
+  if(!block) return;
+  document.getElementById('detail-title').textContent = block.name;
+  renderDetail();
+  showScreen('detail');
+}
+
+// ---- HOME ----
+function renderHome(){
+  save();
+  const c = document.getElementById('home-content');
+  if(!state.blocks.length){
+    c.innerHTML=`<div class="empty-state"><div class="emo">Blocks</div><p>No blocks yet.<br>Tap + to create your first block.</p></div>`;
+    return;
+  }
+  c.innerHTML = '<div class="block-grid">' + state.blocks.map(block=>{
+    const itemCount = block.items.length;
+    const resCount = block.items.reduce((a,i)=>a+i.resources.length,0);
+    const done = block.items.reduce((a,i)=>a+i.resources.filter(r=>r.checked).length,0);
+    return `<div class="block-card" data-bid="${block.id}">
+      <div class="block-card-inner">
+        <div class="block-card-info">
+          <h2>${esc(block.name)}</h2>
+          <div class="block-card-meta">${itemCount} item${itemCount!==1?'s':''}<br>${done}/${resCount} gathered</div>
+        </div>
+        <div class="block-card-actions">
+          <button class="ic-btn" data-action="rename" data-bid="${block.id}" title="Rename">✎</button>
+          <button class="ic-btn del" data-action="delete" data-bid="${block.id}" title="Delete">✕</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('') + '</div>';
+  c.querySelectorAll('.block-card').forEach(el=>{
+    el.addEventListener('click', e=>{
+      if(e.target.closest('.block-card-actions')) return;
+      openBlock(+el.dataset.bid);
+    });
+  });
+  c.querySelectorAll('[data-action]').forEach(btn=>{
+    btn.addEventListener('click', e=>{
+      e.stopPropagation();
+      const bid = +btn.dataset.bid;
+      const block = state.blocks.find(b=>b.id===bid);
+      if(btn.dataset.action==='delete'){
+        showConfirm(`Delete "${block.name}"?`,'This removes the block and all its items.','Delete',()=>{state.blocks=state.blocks.filter(b=>b.id!==bid);renderHome();});
+      } else if(btn.dataset.action==='rename'){
+        showModal('Rename Block', block.name, val=>{block.name=val;renderHome();});
+      }
+    });
+  });
+}
+
+// ---- DETAIL ----
+function getBlock(){return state.blocks.find(b=>b.id===currentBlockId)}
+
+function computeTotals(block){
+  const map={};
+  for(const item of block.items){
+    for(const res of item.resources){
+      if(!res.name.trim()) continue;
+      if(!map[res.name]) map[res.name]={name:res.name,needed:0,covered:0,count:0,checkedCount:0};
+      const t=map[res.name];
+      const amt=effAmt(res,item);
+      const have=Number(res.have)||0;
+      t.needed+=amt;
+      t.covered+= res.checked ? amt : Math.min(have,amt);
+      t.count++;
+      if(res.checked) t.checkedCount++;
+    }
+  }
+  return Object.values(map).map(t=>({...t,remaining:Math.max(0,t.needed-t.covered),allChecked:t.checkedCount===t.count}));
+}
+
+function renderDetail(){
+  if(kp.input) closeKeypad();
+  save();
+  const block = getBlock();
+  if(!block) return;
+  document.getElementById('detail-title').textContent = block.name;
+  const c = document.getElementById('detail-content');
+
+  let html = '';
+
+  for(const item of block.items){
+    html += `<div class="item-block" data-iid="${item.id}">
+      <div class="item-header-row ${item.id===editingItemId?'editing':''}">
+        ${item.id===editingItemId ? `<input type="text" class="item-name-input" data-iid="${item.id}" value="${esc(item.name)}" placeholder="Item name" autocomplete="off" enterkeyhint="done"/>` : `<span class="item-title" data-iid="${item.id}">${esc(item.name)}</span>`}
+        <div style="display:flex;gap:6px;align-items:center">
+          <label class="item-mult" title="How many of this item"><span>×</span><input type="text" class="mult-input kp-field" data-iid="${item.id}" value="${multOf(item)>1?multOf(item):''}" placeholder="1" readonly inputmode="none" tabindex="-1"/></label>
+          <button class="ic-btn del" data-action="delete-item" data-iid="${item.id}" title="Delete">✕</button>
+        </div>
+      </div>`;
+    for(const res of item.resources){
+      html += `<div class="res-wrap"><button class="res-swipe-del" data-action="swipe-delete" tabindex="-1">Delete</button><div class="res-row" data-rid="${res.id}" data-iid="${item.id}">
+        <div class="num-ctrl">
+          <div class="stepper">
+            <button class="nb" data-action="dec-res" title="Have one less">−</button>
+            <button class="nb" data-action="inc-res" title="Have one more">+</button>
+          </div>
+          <input type="text" class="ni kp-field" data-action="set-res-have" value="${Number(res.have)||0}" readonly inputmode="none" tabindex="-1" title="Amount you have" />
+          <span class="qty-sep">/</span>
+          <input type="text" class="ni req kp-field ${multOf(item)>1&&Number(res.amount)?'scaled':''}" data-action="set-res-amt" value="${Number(res.amount)?effAmt(res,item):''}" placeholder="0" readonly inputmode="none" tabindex="-1" title="Amount required" />
+        </div>
+        ${res.id===editingResId ? `<input type="text" class="res-name-input" data-rid="${res.id}" value="${esc(res.name)}" placeholder="Resource name" autocomplete="off" enterkeyhint="done"/>` : `<span class="res-name ${res.checked?'done':''}" data-action="edit-res-name">${esc(res.name)}</span>`}
+        <button class="res-count" data-action="count-res" title="Open counter" aria-label="Open counter"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.6" fill="currentColor"/></svg></button>
+        <input type="checkbox" class="res-cb" data-action="toggle-res" ${res.checked?'checked':''} />
+      </div></div>`;
+    }
+    html += `<button class="new-res-btn" data-action="new-res" data-iid="${item.id}">+ New Resource</button></div>`;
+  }
+
+  html += `<button class="new-item-btn" id="new-item-btn">+ New Item</button>`;
+
+  html += `<div id="totals-wrap"></div>`;
+
+  c.innerHTML = html;
+
+  // Add item
+  c.querySelector('#new-item-btn').addEventListener('click',addItemSkeleton);
+  const nameInput = c.querySelector('.item-name-input');
+  if(nameInput){
+    const iid=+nameInput.dataset.iid;
+    nameInput.addEventListener('input',()=>{const it=block.items.find(i=>i.id===iid);if(it){it.name=nameInput.value;save();}});
+    nameInput.addEventListener('keydown',e=>{
+      if(e.key!=='Enter') return;
+      e.preventDefault();
+      const isNew=editingItemPrev===null, named=nameInput.value.trim()!=='';
+      commitItemName(iid,nameInput.value,null);
+      const mult=document.querySelector(`.item-block[data-iid="${iid}"] .mult-input`);
+      if(isNew && named && mult) mult.click(); else nameInput.blur();
+    });
+    nameInput.addEventListener('blur',e=>commitItemName(iid,nameInput.value,e.relatedTarget));
+  }
+
+  // Item header actions
+  c.querySelectorAll('.mult-input').forEach(inp=>{
+    const item=block.items.find(i=>i.id===+inp.dataset.iid);
+    inp.addEventListener('click',()=>openKeypad(inp,{
+      onOpen:()=>{inp.value=multOf(item)>1?multOf(item):'';},
+      onChange:v=>setMultiplier(item,v),
+      onClose:()=>{inp.value=multOf(item)>1?multOf(item):'';},
+      onNext:()=>{closeKeypad(); if(!item.resources.length) addResSkeleton(item.id);}
+    }));
+  });
+  c.querySelectorAll('[data-action="delete-item"]').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      const iid=+btn.dataset.iid;
+      const item=block.items.find(i=>i.id===iid);
+      showConfirm(`Delete "${item.name||'this item'}"?`,'This removes the item and its resources.','Delete',()=>{block.items=block.items.filter(i=>i.id!==iid);renderDetail();});
+    });
+  });
+
+  // New resource
+  c.querySelectorAll('[data-action="new-res"]').forEach(btn=>{
+    btn.addEventListener('click',()=>addResSkeleton(+btn.dataset.iid));
+  });
+  const resInput = c.querySelector('.res-name-input');
+  if(resInput){
+    const rid=+resInput.dataset.rid;
+    resInput.addEventListener('input',()=>{const r=findRes(rid);if(r){r.name=resInput.value;save();renderTotals(block);}});
+    resInput.addEventListener('keydown',e=>{
+      if(e.key!=='Enter') return;
+      e.preventDefault();
+      const iid=+resInput.closest('.res-row').dataset.iid;
+      commitResName(rid,resInput.value,null);
+      addResSkeleton(iid);
+    });
+    resInput.addEventListener('blur',e=>commitResName(rid,resInput.value,e.relatedTarget));
+  }
+
+  // Resource actions
+  c.querySelectorAll('.res-row').forEach(row=>{
+    const iid=+row.dataset.iid, rid=+row.dataset.rid;
+    const item=block.items.find(i=>i.id===iid);
+    const res=item?.resources.find(r=>r.id===rid);
+    if(!res) return;
+    row.querySelector('[data-action="toggle-res"]').addEventListener('change',e=>{
+      res.checked=e.target.checked;renderDetail();
+    });
+    const reqInput=row.querySelector('[data-action="set-res-amt"]');
+    reqInput.addEventListener('click',()=>{
+      if((row._x||0)<0) return;
+      openKeypad(reqInput,{
+        onOpen:()=>{reqInput.classList.remove('scaled');reqInput.value=Number(res.amount)||'';},
+        onChange:()=>setRequired(res,row),
+        onClose:()=>showRequired(res,item,reqInput),
+        onNext:()=>goToResName(res,row)
+      });
+    });
+    const haveInput=row.querySelector('[data-action="set-res-have"]');
+    haveInput.addEventListener('click',()=>{
+      if((row._x||0)<0) return;
+      openKeypad(haveInput,{
+        onChange:v=>{setHave(res,parseInt(v)||0);refreshResRow(res,row);save();renderTotals(block);},
+        onClose:()=>{haveInput.value=Number(res.have)||0;},
+        onNext:()=>goToResName(res,row)
+      });
+    });
+    row.querySelector('[data-action="inc-res"]').addEventListener('click',()=>{setHave(res,(Number(res.have)||0)+1);renderDetail()});
+    row.querySelector('[data-action="dec-res"]').addEventListener('click',()=>{setHave(res,(Number(res.have)||0)-1);renderDetail()});
+    row.querySelector('[data-action="edit-res-name"]')?.addEventListener('click',()=>{
+      editingResId=res.id;editingResIsNew=false;renderDetail();
+      const inp=document.querySelector('.res-name-input');
+      if(inp){inp.focus();const v=inp.value;inp.setSelectionRange(v.length,v.length);}
+    });
+    row.querySelector('[data-action="count-res"]').addEventListener('click',()=>openCounter(res.id));
+    const delBtn=row.parentElement.querySelector('[data-action="swipe-delete"]');
+    delBtn.addEventListener('click',()=>{if(!delBtn._suppressClick) deleteResAnimated(item,res,row);});
+    attachSwipe(row,()=>deleteResAnimated(item,res,row));
+    attachSwipe(row,()=>deleteResAnimated(item,res,row),delBtn);
+  });
+
+  renderTotals(block);
+}
+
+function renderTotals(block){
+  const wrap=document.getElementById('totals-wrap');
+  if(!wrap) return;
+  const totals=computeTotals(block);
+  if(!totals.length){wrap.innerHTML='';return;}
+  let html=`<div class="totals-card"><div class="totals-label">Total</div>`;
+  for(const t of totals){
+    html += `<div class="total-row" data-rname="${esc(t.name)}">
+      <input type="checkbox" class="total-cb" ${t.allChecked?'checked':''} />
+      <span class="total-name ${t.allChecked?'done':''}">${esc(t.name)}</span>
+      <span class="total-amt ${t.remaining<=0?'zero':''}">${t.remaining>0?t.remaining:'✓'}</span>
+    </div>`;
+  }
+  wrap.innerHTML=html+`</div>`;
+  wrap.querySelectorAll('.total-row').forEach(row=>{
+    const rname=row.dataset.rname;
+    row.querySelector('.total-cb').addEventListener('change',e=>{
+      const checked=e.target.checked;
+      for(const item of block.items)
+        for(const res of item.resources)
+          if(res.name===rname) res.checked=checked;
+      renderDetail();
+    });
+  });
+}
+
+function itemOfRes(res){
+  for(const item of getBlock()?.items||[]) if(item.resources.includes(res)) return item;
+  return null;
+}
+function multOf(item){return Math.max(1,parseInt(item?.mult)||1)}
+function effAmt(res,item){return (Number(res.amount)||0)*multOf(item||itemOfRes(res))}
+function haveEnough(res){const need=effAmt(res);return (Number(res.have)||0) >= need && need > 0}
+function syncCheck(res,before){
+  const now=haveEnough(res);
+  if(now && !before) res.checked=true;
+  if(!now && before) res.checked=false;
+}
+function setHave(res,val){
+  const before=haveEnough(res);
+  res.have=Math.max(0,val);
+  syncCheck(res,before);
+}
+
+function findRes(rid){
+  const block=getBlock();
+  for(const item of block?.items||[]){
+    const r=item.resources.find(r=>r.id===rid);
+    if(r) return r;
+  }
+  return null;
+}
+
+// SWIPE TO DELETE
+const SWIPE_OPEN=84;
+let openSwipeRow=null;
+function setX(row,x,animate){
+  row.classList.toggle('snap',!!animate);
+  row.style.transform=x?`translateX(${x}px)`:'';
+  row._x=x;
+}
+function closeOpenSwipe(except){
+  if(openSwipeRow && openSwipeRow!==except && openSwipeRow.isConnected) setX(openSwipeRow,0,true);
+  if(openSwipeRow!==except) openSwipeRow=null;
+}
+function attachSwipe(row,onFullSwipe,handle){
+  const el=handle||row;
+  let sx=0,sy=0,base=0,dragging=false,decided=false,pid=null;
+  if(!handle) row._x=0;
+  el.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='mouse' && e.button!==0) return;
+    if(!handle && document.activeElement && row.contains(document.activeElement) && e.target===document.activeElement) return;
+    sx=e.clientX;sy=e.clientY;base=row._x||0;dragging=false;decided=false;pid=e.pointerId;
+  });
+  el.addEventListener('pointermove',e=>{
+    if(pid!==e.pointerId) return;
+    const dx=e.clientX-sx, dy=e.clientY-sy;
+    if(!decided){
+      if(Math.abs(dx)<8 && Math.abs(dy)<8) return;
+      decided=true;
+      dragging=Math.abs(dx)>Math.abs(dy);
+      if(!dragging){pid=null;return;}
+      closeOpenSwipe(row);
+      try{el.setPointerCapture(e.pointerId)}catch(_){}
+      document.activeElement?.blur?.();
+    }
+    if(!dragging) return;
+    e.preventDefault();
+    let x=Math.min(0,base+dx);
+    const w=row.offsetWidth;
+    if(x< -w) x=-w;
+    setX(row,x,false);
+  });
+  const end=e=>{
+    if(pid!==e.pointerId) return;
+    pid=null;
+    if(!dragging) return;
+    dragging=false;
+    const sup=handle||row;
+    sup._suppressClick=true;
+    setTimeout(()=>{sup._suppressClick=false},350);
+    const x=row._x||0, w=row.offsetWidth;
+    if(x < -w*0.6){ setX(row,-w,true); onFullSwipe(); return; }
+    if(x < -SWIPE_OPEN/2){ setX(row,-SWIPE_OPEN,true); openSwipeRow=row; }
+    else { setX(row,0,true); if(openSwipeRow===row) openSwipeRow=null; }
+  };
+  el.addEventListener('pointerup',end);
+  el.addEventListener('pointercancel',end);
+  if(handle) return;
+  row.addEventListener('click',e=>{
+    if(row._suppressClick){e.preventDefault();e.stopPropagation();return;}
+    if((row._x||0)<0){e.preventDefault();e.stopPropagation();setX(row,0,true);openSwipeRow=null;}
+  },true);
+}
+document.addEventListener('pointerdown',e=>{
+  if(!openSwipeRow) return;
+  const wrap=openSwipeRow.parentElement;
+  if(wrap && wrap.contains(e.target)) return;
+  closeOpenSwipe(null);
+},true);
+function deleteResAnimated(item,res,row){
+  const wrap=row.parentElement;
+  item.resources=item.resources.filter(r=>r.id!==res.id);
+  if(editingResId===res.id) editingResId=null;
+  if(openSwipeRow===row) openSwipeRow=null;
+  save();
+  renderTotals(getBlock());
+  wrap.style.height=wrap.offsetHeight+'px';
+  void wrap.offsetHeight;
+  wrap.style.height='0px';wrap.style.opacity='0';wrap.style.borderBottomWidth='0';
+  setTimeout(()=>{wrap.remove();},230);
+}
+
+// KEYPAD
+const kp={input:null,fresh:true,opts:{}};
+const keypadEl=document.getElementById('keypad');
+function openKeypad(input,opts){
+  if(kp.input && kp.input!==input) closeKeypad();
+  if(kp.input===input) return;
+  document.activeElement?.blur?.();
+  kp.input=input;kp.fresh=true;kp.opts=opts||{};
+  kp.opts.onOpen&&kp.opts.onOpen();
+  input.classList.add('kp-active');
+  keypadEl.classList.add('open');
+  document.body.classList.add('kp-open');
+  requestAnimationFrame(()=>{
+    const r=input.getBoundingClientRect();
+    const limit=keypadEl.getBoundingClientRect().top-16;
+    if(r.bottom>limit) window.scrollBy({top:r.bottom-limit,behavior:'smooth'});
+  });
+}
+function closeKeypad(){
+  if(!kp.input) return;
+  const {input,opts}=kp;
+  kp.input=null;kp.opts={};
+  input.classList.remove('kp-active');
+  keypadEl.classList.remove('open');
+  document.body.classList.remove('kp-open');
+  opts.onClose&&opts.onClose();
+}
+function kpPress(k){
+  if(!kp.input) return;
+  const input=kp.input;
+  if(k==='next'){ kp.opts.onNext ? kp.opts.onNext() : closeKeypad(); return; }
+  let v;
+  if(k==='back'){ v=(input.value||'').slice(0,-1); }
+  else { v=kp.fresh?k:(input.value||'')+k; v=v.replace(/^0+(?=\d)/,''); if(v.length>4) v=v.slice(0,4); }
+  kp.fresh=false;
+  input.value=v;
+  kp.opts.onChange&&kp.opts.onChange(v);
+}
+keypadEl.addEventListener('pointerdown',e=>e.preventDefault());
+keypadEl.addEventListener('click',e=>{
+  const b=e.target.closest('.kp-key');
+  if(b) kpPress(b.dataset.k);
+});
+document.addEventListener('pointerdown',e=>{
+  if(!kp.input) return;
+  if(e.target.closest('#keypad') || e.target===kp.input) return;
+  closeKeypad();
+},true);
+document.addEventListener('keydown',e=>{
+  if(!kp.input) return;
+  const t=e.target;
+  if(t && (t.tagName==='INPUT'||t.tagName==='TEXTAREA') && !t.classList.contains('kp-field')) return;
+  if(/^[0-9]$/.test(e.key)){e.preventDefault();kpPress(e.key);}
+  else if(e.key==='Enter'||e.key==='Tab'||e.key===' '){e.preventDefault();kpPress('next');}
+  else if(e.key==='Backspace'){e.preventDefault();kpPress('back');}
+  else if(e.key==='Escape'){e.preventDefault();closeKeypad();}
+});
+function refreshResRow(res,row){
+  row.querySelector('.res-cb').checked=!!res.checked;
+  row.querySelector('.res-name')?.classList.toggle('done',!!res.checked);
+  const h=row.querySelector('[data-action="set-res-have"]');
+  if(h && !h.classList.contains('kp-active')) h.value=Number(res.have)||0;
+}
+function goToResName(res,row){
+  closeKeypad();
+  const nameIn=row.querySelector('.res-name-input');
+  if(nameIn){nameIn.focus();return;}
+  editingResId=res.id;editingResIsNew=false;renderDetail();
+  const inp=document.querySelector('.res-name-input');
+  if(inp){inp.focus();const v=inp.value;inp.setSelectionRange(v.length,v.length);}
+}
+
+function showRequired(res,item,inp){
+  const base=Number(res.amount)||0;
+  const scaled=multOf(item)>1&&base>0;
+  inp.classList.toggle('scaled',scaled);
+  inp.value=base?effAmt(res,item):'';
+}
+function setMultiplier(item,val){
+  const before=item.resources.map(r=>haveEnough(r));
+  item.mult=Math.max(1,parseInt(val)||1);
+  item.resources.forEach((r,i)=>syncCheck(r,before[i]));
+  save();
+  for(const r of item.resources){
+    const row=document.querySelector(`.res-row[data-rid="${r.id}"]`);
+    if(!row) continue;
+    const req=row.querySelector('[data-action="set-res-amt"]');
+    if(req && !req.classList.contains('kp-active')) showRequired(r,item,req);
+    refreshResRow(r,row);
+  }
+  renderTotals(getBlock());
+}
+function startItemRename(iid){
+  editingItemId=iid;
+  editingItemPrev=getBlock()?.items.find(i=>i.id===iid)?.name??null;
+  renderDetail();
+  const inp=document.querySelector('.item-name-input');
+  if(inp){inp.focus();const v=inp.value;inp.setSelectionRange(v.length,v.length);}
+}
+
+function setRequired(res,row){
+  const inp=row.querySelector('[data-action="set-res-amt"]');
+  const before=haveEnough(res);
+  res.amount=Math.max(0,parseInt(inp.value)||0);
+  syncCheck(res,before);
+  refreshResRow(res,row);
+  save();renderTotals(getBlock());
+}
+
+function addResSkeleton(iid){
+  const block=getBlock();
+  const item=block.items.find(i=>i.id===iid);
+  if(!item) return;
+  const res={id:uid(),name:'',have:0,amount:0,checked:false};
+  item.resources.push(res);
+  editingResId=res.id;
+  editingResIsNew=true;
+  renderDetail();
+  const row=document.querySelector(`.res-row[data-rid="${res.id}"]`);
+  const req=row?.querySelector('[data-action="set-res-amt"]');
+  if(req){row.scrollIntoView({block:'center'});req.click();}
+}
+
+function commitResName(rid,value,target){
+  if(editingResId!==rid) return;
+  editingResId=null;
+  editingResIsNew=false;
+  const block=getBlock();
+  if(!block) return;
+  const item=block.items.find(i=>i.resources.some(r=>r.id===rid));
+  if(!item) return;
+  const res=item.resources.find(r=>r.id===rid);
+  const row=document.querySelector(`.res-row[data-rid="${rid}"]`);
+  const name=(value||'').trim();
+  const stayingInRow = target && row && row.contains(target);
+  if(!name && !stayingInRow && !res.amount){
+    item.resources=item.resources.filter(r=>r.id!==rid);
+    (row?.parentElement||row)?.remove();
+    save();renderTotals(block);
+    return;
+  }
+  res.name = name || 'Untitled resource';
+  const inp=row?.querySelector('.res-name-input');
+  if(inp){
+    const span=document.createElement('span');
+    span.className='res-name'+(res.checked?' done':'');
+    span.dataset.action='edit-res-name';
+    span.textContent=res.name;
+    span.addEventListener('click',()=>{
+      editingResId=res.id;editingResIsNew=false;renderDetail();
+      const i2=document.querySelector('.res-name-input');
+      if(i2){i2.focus();const v=i2.value;i2.setSelectionRange(v.length,v.length);}
+    });
+    inp.replaceWith(span);
+  }
+  save();renderTotals(block);
+}
+
+function addItemSkeleton(){
+  const block=getBlock();
+  const item={id:uid(),name:'',mult:1,resources:[]};
+  block.items.push(item);
+  editingItemId=item.id;
+  editingItemPrev=null;
+  renderDetail();
+  const inp=document.querySelector('.item-name-input');
+  if(inp){inp.focus();inp.closest('.item-block').scrollIntoView({block:'center',behavior:'smooth'});}
+}
+
+function commitItemName(iid,value,target){
+  if(editingItemId!==iid) return;
+  editingItemId=null;
+  const block=getBlock();
+  if(!block) return;
+  const item=block.items.find(i=>i.id===iid);
+  if(!item) return;
+  const el=document.querySelector(`.item-block[data-iid="${iid}"]`);
+  const inp=el?.querySelector('.item-name-input');
+  const name=(value||'').trim();
+  const stayingInItem = target && el && el.contains(target);
+  const prev=editingItemPrev; editingItemPrev=null;
+  if(!name && prev){
+    item.name=prev;
+  } else if(!name && !item.resources.length && !stayingInItem){
+    block.items=block.items.filter(i=>i.id!==iid);
+    el?.remove();
+    save();
+    return;
+  } else {
+    item.name = name || 'Untitled item';
+  }
+  el?.querySelector('.item-header-row')?.classList.remove('editing');
+  if(inp){
+    const span=document.createElement('span');
+    span.className='item-title';
+    span.dataset.iid=iid;
+    span.textContent=item.name;
+    inp.replaceWith(span);
+  }
+  save();
+}
+
+document.addEventListener('pointerdown',e=>{
+  if(e.target.closest && e.target.closest('#keypad')) return;
+  if(editingItemId!==null){
+    const inp=document.querySelector('.item-name-input');
+    if(inp && e.target!==inp) commitItemName(editingItemId, inp.value, e.target);
+  }
+  if(editingResId!==null){
+    const inp=document.querySelector('.res-name-input');
+    if(inp && e.target!==inp) commitResName(editingResId, inp.value, e.target);
+  }
+},true);
+
+document.getElementById('detail-content').addEventListener('click',e=>{
+  const t=e.target.closest('.item-title');
+  if(t && editingItemId===null) startItemRename(+t.dataset.iid);
+});
+
+// Back button
+document.getElementById('back-btn').addEventListener('click',()=>{
+  currentBlockId=null;
+  renderHome();
+  showScreen('home');
+});
+
+// Rename block from detail
+document.getElementById('rename-block-btn').addEventListener('click',()=>{
+  const block=getBlock();
+  showModal('Rename Block',block.name,val=>{block.name=val;renderDetail();renderHome();});
+});
+
+// FAB
+document.getElementById('fab').addEventListener('click',()=>{
+  showModal('New Block','',val=>{
+    state.blocks.push({id:uid(),name:val,items:[]});
+    renderHome();
+  });
+});
+
+// COUNTER
+let counterRid=null;
+function counterInfo(){
+  const block=getBlock();
+  for(const item of block?.items||[]){
+    const res=item.resources.find(r=>r.id===counterRid);
+    if(res) return {item,res};
+  }
+  return null;
+}
+function updateCounter(pulse){
+  const info=counterInfo();
+  if(!info) return closeCounter();
+  const {item,res}=info;
+  const have=Number(res.have)||0, need=effAmt(res,item);
+  const left=Math.max(0,need-have);
+  document.getElementById('counter-item').textContent=item.name;
+  document.getElementById('counter-name').textContent=res.name;
+  const num=document.getElementById('counter-num');
+  num.textContent=left>0?left:'✓';
+  num.classList.toggle('done',left===0);
+  if(pulse){num.classList.remove('pulse');void num.offsetWidth;num.classList.add('pulse');}
+  document.getElementById('counter-label').textContent=left>0?'left to collect':'all collected';
+  document.getElementById('counter-sub').textContent=`${have} / ${need}`;
+  document.getElementById('counter-hint').style.visibility=left>0?'visible':'hidden';
+  document.getElementById('counter-undo').style.visibility=have>0?'visible':'hidden';
+}
+function openCounter(rid){
+  counterRid=rid;
+  document.getElementById('counter').classList.add('open');
+  updateCounter(false);
+}
+function closeCounter(){
+  counterRid=null;
+  document.getElementById('counter').classList.remove('open');
+  renderDetail();
+}
+document.getElementById('counter').addEventListener('pointerdown',e=>{
+  if(e.target.closest('button')) return;
+  const info=counterInfo();
+  if(!info) return;
+  const {res}=info;
+  if((Number(res.have)||0) >= (Number(res.amount)||0)) return;
+  setHave(res,(Number(res.have)||0)+1);
+  save();
+  if(navigator.vibrate) navigator.vibrate(8);
+  updateCounter(true);
+});
+document.getElementById('counter-undo').addEventListener('click',()=>{
+  const info=counterInfo();
+  if(!info) return;
+  setHave(info.res,(Number(info.res.have)||0)-1);
+  save();updateCounter(true);
+});
+document.getElementById('counter-close').addEventListener('click',closeCounter);
+
+// MODAL
+let modalCb=null;
+let modalMode='input';
+function showModal(title,current,cb){
+  modalMode='input';
+  document.getElementById('modal-title').textContent=title;
+  document.getElementById('modal-msg').style.display='none';
+  const ok=document.getElementById('modal-ok');
+  ok.textContent='OK';ok.classList.remove('danger');
+  const inp=document.getElementById('modal-input');
+  inp.style.display='';
+  inp.value=current||'';
+  modalCb=cb;
+  document.getElementById('modal-overlay').style.display='flex';
+  inp.focus();inp.select();
+}
+function showConfirm(title,message,okLabel,cb){
+  modalMode='confirm';
+  document.getElementById('modal-title').textContent=title;
+  const msg=document.getElementById('modal-msg');
+  msg.textContent=message;msg.style.display='';
+  document.getElementById('modal-input').style.display='none';
+  const ok=document.getElementById('modal-ok');
+  ok.textContent=okLabel;ok.classList.add('danger');
+  modalCb=cb;
+  document.getElementById('modal-overlay').style.display='flex';
+}
+function hideModal(){document.getElementById('modal-overlay').style.display='none';modalCb=null;}
+document.getElementById('modal-ok').addEventListener('click',()=>{
+  const cb=modalCb;
+  if(modalMode==='confirm'){hideModal();if(cb)cb();return;}
+  const val=document.getElementById('modal-input').value.trim();
+  hideModal();
+  if(val&&cb)cb(val);
+});
+document.getElementById('modal-cancel').addEventListener('click',hideModal);
+document.getElementById('modal-overlay').addEventListener('click',e=>{if(e.target.id==='modal-overlay')hideModal();});
+document.getElementById('modal-input').addEventListener('keydown',e=>{
+  if(e.key==='Enter')document.getElementById('modal-ok').click();
+  if(e.key==='Escape')hideModal();
+});
+
+// ---- GITHUB GIST SYNC ----
+const SYNC_KEY='cplanner2-sync';
+const GIST_FILE='resource-tracker.json';
+const TOKEN_URL='https://github.com/settings/tokens/new?scopes=gist&description=Resource%20Tracker';
+let sync=(()=>{try{return JSON.parse(localStorage.getItem(SYNC_KEY))||{}}catch(e){return {}}})();
+let syncStatus=sync.token?'ok':'off', syncError='', syncView='main', syncChoice=null;
+let pushTimer=null, pushing=false, pushAgain=false, connecting=false;
+
+function saveSync(){try{localStorage.setItem(SYNC_KEY,JSON.stringify(sync))}catch(e){}}
+function setSyncStatus(st,err){
+  syncStatus=st; syncError=err||'';
+  const d=document.getElementById('sync-dot');
+  d.className='sync-dot '+(sync.token?st:'');
+  if(document.getElementById('sync-overlay').style.display!=='none') renderSyncSheet();
+}
+async function gh(path,opts={}){
+  const res=await fetch('https://api.github.com'+path,{
+    method:opts.method||'GET',
+    headers:{'Authorization':'Bearer '+(opts.token||sync.token),'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(opts.body?{'Content-Type':'application/json'}:{})},
+    body:opts.body?JSON.stringify(opts.body):undefined,
+    cache:'no-store',
+    keepalive:!!opts.keepalive
+  });
+  if(!res.ok){
+    const e=new Error(res.status===401?'GitHub rejected the token. It may have expired.':res.status===403?'GitHub refused the request. Check the token has the "gist" scope, or wait a bit if you hit a rate limit.':res.status===404?'Not found':'GitHub error '+res.status);
+    e.status=res.status; throw e;
+  }
+  return res.status===204?null:res.json();
+}
+function payload(){return JSON.stringify({app:'resource-tracker',v:1,updatedAt,nextId,state})}
+function parseRemote(gist){
+  const f=gist.files&&gist.files[GIST_FILE];
+  if(!f) return null;
+  try{const d=JSON.parse(f.content);return d&&d.state?d:null}catch(e){return null}
+}
+function countItems(st){return {blocks:(st.blocks||[]).length,items:(st.blocks||[]).reduce((a,b)=>a+b.items.length,0)}}
+function plural(n,w){return n+' '+w+(n===1?'':'s')}
+function syncBusy(){
+  return !!(kp.input||editingItemId!==null||editingResId!==null||counterRid!==null||openSwipeRow||
+    document.getElementById('modal-overlay').style.display!=='none');
+}
+function applyRemote(remote){
+  state=remote.state;
+  nextId=Math.max(remote.nextId||0,nextId);
+  updatedAt=remote.updatedAt||Date.now();
+  lastJson=JSON.stringify(state);
+  writeLocal();
+  if(currentBlockId!==null && getBlock()) renderDetail();
+  else { currentBlockId=null; showScreen('home'); }
+  renderHome();
+}
+function schedulePush(){
+  if(!sync.token||!sync.gistId) return;
+  clearTimeout(pushTimer);
+  setSyncStatus('syncing');
+  pushTimer=setTimeout(()=>{pushTimer=null;push();},2000);
+}
+async function push(keepalive){
+  if(!sync.token||!sync.gistId) return;
+  if(pushing){pushAgain=true;return;}
+  pushing=true; setSyncStatus('syncing');
+  try{
+    await gh('/gists/'+sync.gistId,{method:'PATCH',body:{files:{[GIST_FILE]:{content:payload()}}},keepalive});
+    sync.lastSync=Date.now(); saveSync(); setSyncStatus('ok');
+  }catch(e){
+    if(e.status===404){ sync.gistId=null; saveSync(); try{await createGist(); setSyncStatus('ok');}catch(e2){setSyncStatus('error',e2.message);} }
+    else setSyncStatus('error',e.message||'Could not reach GitHub.');
+  }finally{
+    pushing=false;
+    if(pushAgain){pushAgain=false;push();}
+  }
+}
+async function createGist(){
+  const g=await gh('/gists',{method:'POST',body:{description:'Resource Tracker data (synced by the app)',public:false,files:{[GIST_FILE]:{content:payload()}}}});
+  sync.gistId=g.id; sync.lastSync=Date.now(); saveSync();
+}
+async function pull(){
+  if(!sync.token||!sync.gistId||pushing||pushTimer||connecting) return;
+  if(syncBusy()) return;
+  try{
+    setSyncStatus('syncing');
+    const remote=parseRemote(await gh('/gists/'+sync.gistId));
+    if(syncBusy()||pushTimer){ setSyncStatus('ok'); return; }
+    if(remote && (remote.updatedAt||0) > updatedAt) applyRemote(remote);
+    else if(!remote || (remote.updatedAt||0) < updatedAt){ await push(); return; }
+    sync.lastSync=Date.now(); saveSync(); setSyncStatus('ok');
+  }catch(e){
+    if(e.status===404){ sync.gistId=null; saveSync(); try{await createGist(); setSyncStatus('ok');}catch(e2){setSyncStatus('error',e2.message);} }
+    else setSyncStatus('error',e.message||'Could not reach GitHub.');
+  }
+}
+async function connect(token){
+  connecting=true; syncError=''; syncView='connecting'; renderSyncSheet();
+  try{
+    const user=await gh('/user',{token});
+    sync={token,login:user.login}; saveSync();
+    let found=null;
+    for(let page=1;page<=5 && !found;page++){
+      const list=await gh(`/gists?per_page=100&page=${page}`);
+      found=list.find(g=>g.files&&g.files[GIST_FILE]);
+      if(list.length<100) break;
+    }
+    if(!found){ await createGist(); connecting=false; syncView='main'; setSyncStatus('ok'); return; }
+    sync.gistId=found.id; saveSync();
+    const remote=parseRemote(await gh('/gists/'+found.id));
+    const localHas=state.blocks.length>0, remoteHas=remote&&remote.state.blocks.length>0;
+    connecting=false;
+    if(remoteHas && localHas && JSON.stringify(remote.state)!==JSON.stringify(state)){
+      syncChoice=remote; syncView='choose'; setSyncStatus('ok'); return;
+    }
+    if(remoteHas) applyRemote(remote); else await push();
+    sync.lastSync=Date.now(); saveSync();
+    syncView='main'; setSyncStatus('ok');
+  }catch(e){
+    connecting=false;
+    if(!sync.gistId){ sync={}; saveSync(); }
+    syncView='main'; setSyncStatus(sync.token?'error':'off', e.message||'Could not reach GitHub.');
+    if(!sync.token){ syncError=e.message||'Could not reach GitHub.'; renderSyncSheet(); }
+  }
+}
+function timeAgo(t){
+  if(!t) return 'never';
+  const s=Math.round((Date.now()-t)/1000);
+  if(s<45) return 'just now';
+  if(s<3600) return Math.round(s/60)+' min ago';
+  const d=new Date(t);
+  return d.toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+}
+function renderSyncSheet(){
+  const m=document.getElementById('sync-modal');
+  let h='';
+  if(syncView==='connecting'){
+    h=`<h3>Connecting…</h3><p>Looking for your Resource Tracker data on GitHub.</p>`;
+  } else if(syncView==='choose' && syncChoice){
+    const r=countItems(syncChoice.state), l=countItems(state);
+    h=`<h3>Which copy should win?</h3>
+      <p>GitHub already has Resource Tracker data, and this device has different data. The copy you don't pick gets replaced.</p>
+      <div class="sync-row"><span>On GitHub</span><span>${plural(r.blocks,'block')}, ${plural(r.items,'item')} · ${timeAgo(syncChoice.updatedAt)}</span></div>
+      <div class="sync-row"><span>On this device</span><span>${plural(l.blocks,'block')}, ${plural(l.items,'item')} · ${timeAgo(updatedAt)}</span></div>
+      <div class="sync-btns">
+        <button class="primary" id="sync-use-remote">Use the GitHub copy</button>
+        <button class="secondary" id="sync-use-local">Keep this device's copy</button>
+      </div>`;
+  } else if(!sync.token){
+    h=`<h3>Sync with GitHub</h3>
+      <p>Your lists are saved in a private gist on your GitHub account, so every device you connect sees the same data. It's free.</p>
+      <p>1. <a href="${TOKEN_URL}" target="_blank" rel="noopener">Create a GitHub token</a>. The "gist" box is already ticked. Pick an expiration (or "No expiration"), then tap Generate token and copy it.<br>2. Paste it here:</p>
+      <input type="password" id="sync-token" placeholder="ghp_…" autocomplete="off" autocapitalize="off" spellcheck="false"/>
+      ${syncError?`<p class="sync-err">${esc(syncError)}</p>`:''}
+      <p class="small">The token is stored only on this device. Use the same token, or a new one, on your other devices.</p>
+      <div class="sync-btns">
+        <button class="primary" id="sync-connect">Connect</button>
+        <button class="plain" id="sync-close">Not now</button>
+      </div>`;
+  } else {
+    const st= syncStatus==='error'?`<span class="sync-err">${esc(syncError||'Sync failed')}</span>`: syncStatus==='syncing'?'<span>Syncing…</span>':`<span>Up to date</span>`;
+    h=`<h3>Sync with GitHub</h3>
+      <div class="sync-row"><span>Account</span><span>@${esc(sync.login||'')}</span></div>
+      <div class="sync-row"><span>Status</span>${st}</div>
+      <div class="sync-row"><span>Last synced</span><span>${timeAgo(sync.lastSync)}</span></div>
+      ${sync.gistId?`<div class="sync-row"><span>Data</span><span><a href="https://gist.github.com/${esc(sync.gistId)}" target="_blank" rel="noopener">View gist</a></span></div>`:''}
+      <div class="sync-btns">
+        <button class="primary" id="sync-now">Sync now</button>
+        <button class="plain" id="sync-close">Close</button>
+        <button class="danger-text" id="sync-disconnect">Disconnect this device</button>
+      </div>`;
+  }
+  m.innerHTML=h;
+  const on=(id,fn)=>{const el=document.getElementById(id); if(el) el.addEventListener('click',fn);};
+  on('sync-close',closeSyncSheet);
+  on('sync-connect',()=>{const t=document.getElementById('sync-token').value.trim(); if(!t){syncError='Paste your token first.';renderSyncSheet();return;} connect(t);});
+  const ti=document.getElementById('sync-token'); if(ti) ti.addEventListener('keydown',e=>{if(e.key==='Enter') document.getElementById('sync-connect').click();});
+  on('sync-now',async()=>{ if(pushTimer){clearTimeout(pushTimer);pushTimer=null;} await pull(); });
+  on('sync-disconnect',()=>{ sync={}; saveSync(); clearTimeout(pushTimer); pushTimer=null; syncError=''; setSyncStatus('off'); renderSyncSheet(); });
+  on('sync-use-remote',()=>{ const r=syncChoice; syncChoice=null; syncView='main'; applyRemote(r); sync.lastSync=Date.now(); saveSync(); setSyncStatus('ok'); });
+  on('sync-use-local',async()=>{ syncChoice=null; syncView='main'; updatedAt=Date.now(); writeLocal(); renderSyncSheet(); await push(); });
+}
+function openSyncSheet(){ if(syncView!=='choose' && syncView!=='connecting') syncView='main'; document.getElementById('sync-overlay').style.display='flex'; renderSyncSheet(); }
+function closeSyncSheet(){ if(syncView==='choose'||syncView==='connecting') return; document.getElementById('sync-overlay').style.display='none'; syncError=syncStatus==='error'?syncError:''; }
+document.getElementById('sync-btn').addEventListener('click',openSyncSheet);
+document.getElementById('sync-overlay').addEventListener('click',e=>{ if(e.target.id==='sync-overlay') closeSyncSheet(); });
+
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible') pull();
+  else if(pushTimer){ clearTimeout(pushTimer); pushTimer=null; push(true); }
+});
+window.addEventListener('focus',()=>pull());
+window.addEventListener('online',()=>{ if(updatedAt>(sync.lastSync||0)) push(); else pull(); });
+setInterval(()=>{ if(document.visibilityState==='visible') pull(); },45000);
+
+load();
+renderHome();
+setSyncStatus(syncStatus);
+if(sync.token && sync.gistId) pull();
+</script>
+</body>
+</html>
